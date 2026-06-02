@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "type": "qr",
+      "contentType": "wifi",
+      "content": "",
+      "label": "Home WiFi",
+      "wifiData": {
+        "ssid": "MyHomeNetwork",
+        "password": "MyPassword123",
+        "encryption": "WPA",
+        "hidden": false
+      }
+    },
+    {
+      "type": "qr",
+      "contentType": "url",
+      "content": "https://example.com",
+      "label": "My Website"
+    },
+    {
+      "type": "qr",
+      "contentType": "text",
+      "content": "Hello from HDC import!",
+      "label": "Quick Note"
+    },
+    {
+      "type": "qr",
+      "contentType": "payment",
+      "content": "",
+      "label": "Vietcombank QR",
+      "paymentData": {
+        "bankBin": "970415",
+        "accountNo": "1234567890",
+        "accountName": "NGUYEN VAN A",
+        "amount": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+[
+  {
+    "name": "Home WiFi",
+    "contentType": "wifi",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "Office WiFi",
+    "contentType": "wifi",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "My Website",
+    "contentType": "url",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "Social Profile",
+    "contentType": "url",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "Quick Note",
+    "contentType": "text",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "Cafe WiFi",
+    "contentType": "wifi",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  },
+  {
+    "name": "Banking QR",
+    "contentType": "payment",
+    "content": "",
+    "wifiSsid": "",
+    "wifiPassword": "",
+    "wifiEncryption": "WPA",
+    "wifiHidden": false,
+    "bankBin": "",
+    "accountNo": "",
+    "accountName": "",
+    "amount": ""
+  }
+]

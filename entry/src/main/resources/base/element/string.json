@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "QR/Barcode Manager Module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "QR/Barcode Manager for Wearable"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "QR Manager"
+    },
+    {
+      "name": "tab_home",
+      "value": "Home"
+    },
+    {
+      "name": "tab_create",
+      "value": "Create"
+    },
+    {
+      "name": "tab_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "btn_create",
+      "value": "Create"
+    },
+    {
+      "name": "btn_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "placeholder_search",
+      "value": "Search..."
+    },
+    {
+      "name": "placeholder_text",
+      "value": "Enter text or URL"
+    },
+    {
+      "name": "msg_deleted",
+      "value": "Deleted"
+    },
+    {
+      "name": "msg_no_items",
+      "value": "No items yet"
+    },
+    {
+      "name": "label_type_qr",
+      "value": "QR Code"
+    },
+    {
+      "name": "label_type_url",
+      "value": "URL"
+    },
+    {
+      "name": "label_type_text",
+      "value": "Text"
+    },
+    {
+      "name": "label_type_wifi",
+      "value": "WiFi"
+    },
+    {
+      "name": "label_type_payment",
+      "value": "Payment"
+    }
+  ]
+}
