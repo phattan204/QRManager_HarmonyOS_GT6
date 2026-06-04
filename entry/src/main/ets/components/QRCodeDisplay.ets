@@ -5,6 +5,7 @@ import { QRCodeGenerator } from '../services/QRCodeGenerator';
  * Renders QR code using Canvas (Web/SVG not available on Lite)
  * Content types: Text, URL, WiFi, Payment
  * Uses @Watch on props to trigger Canvas redraw
+ * Props renamed to avoid collision with CustomComponent built-in attributes
  */
 @Component
 export struct QRCodeDisplay {
@@ -21,7 +22,7 @@ export struct QRCodeDisplay {
   @Prop @Watch('onContentChanged') itemAccountNo: string = '';
   @Prop @Watch('onContentChanged') itemAccountName: string = '';
   @Prop @Watch('onContentChanged') itemAmount: string = '';
-  //@Prop size: number = 200;
+  @Prop qrSize: number = 200;
 
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
@@ -39,22 +40,22 @@ export struct QRCodeDisplay {
       Stack() {
         // Outer ring
         Circle()
-          .width(this.size + 40)
-          .height(this.size + 40)
+          .width(this.qrSize + 40)
+          .height(this.qrSize + 40)
           .fill(Color.Transparent)
           .stroke($r('app.color.accent_primary'))
           .strokeWidth(2)
 
         // Inner QR code background
         Circle()
-          .width(this.size + 8)
-          .height(this.size + 8)
+          .width(this.qrSize + 8)
+          .height(this.qrSize + 8)
           .fill($r('app.color.qr_background'))
 
         // QR Code Canvas
         Canvas(this.context)
-          .width(this.size)
-          .height(this.size)
+          .width(this.qrSize)
+          .height(this.qrSize)
           .onReady(() => {
             this.isCanvasReady = true;
             this.drawQRCode();
@@ -102,15 +103,15 @@ export struct QRCodeDisplay {
     });
 
     const matrix = QRCodeGenerator.generateMatrix(formattedContent);
-    const moduleSize = this.size / (matrix.length + 8);
+    const moduleSize = this.qrSize / (matrix.length + 8);
     const offset = moduleSize * 4;
 
     // Clear canvas
-    this.context.clearRect(0, 0, this.size, this.size);
+    this.context.clearRect(0, 0, this.qrSize, this.qrSize);
 
     // White background
     this.context.fillStyle = '#FFFFFF';
-    this.context.fillRect(0, 0, this.size, this.size);
+    this.context.fillRect(0, 0, this.qrSize, this.qrSize);
 
     // Draw QR modules
     this.context.fillStyle = '#000000';

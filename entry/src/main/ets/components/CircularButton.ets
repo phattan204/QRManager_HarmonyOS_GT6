@@ -1,28 +1,28 @@
 /**
  * Circular Button Component - Lite ArkTS compatible
  * Simplified gesture handling for Lite runtime
+ * Props renamed to avoid collision with CustomComponent built-in attributes
  */
 @Component
 export struct CircularButton {
   @Prop label: string = '';
   @Prop icon?: Resource;
-  @Prop backgroundColor: Resource = $r('app.color.accent_primary');
+  @Prop bgColor: Resource = $r('app.color.accent_primary');
   @Prop textColor: Resource = $r('app.color.background_primary');
-  @Prop size: string = 'medium'; // 'small' | 'medium' | 'large'
+  @Prop buttonSize: string = 'medium'; // 'small' | 'medium' | 'large'
   @Prop disabled: boolean = false;
-  onClick?: () => void;
 
   @State private isPressed: boolean = false;
 
   private getSizeValue(): number {
-    if (this.size === 'small') return 40;
-    if (this.size === 'large') return 64;
+    if (this.buttonSize === 'small') return 40;
+    if (this.buttonSize === 'large') return 64;
     return 48; // medium
   }
 
   private getFontSize(): number {
-    if (this.size === 'small') return 12;
-    if (this.size === 'large') return 16;
+    if (this.buttonSize === 'small') return 12;
+    if (this.buttonSize === 'large') return 16;
     return 14; // medium
   }
 
@@ -46,13 +46,13 @@ export struct CircularButton {
     .width(this.getSizeValue())
       .height(this.getSizeValue())
       .borderRadius(this.getSizeValue() / 2)
-      .backgroundColor(this.disabled ? $r('app.color.background_secondary') : this.backgroundColor)
+      .backgroundColor(this.disabled ? $r('app.color.background_secondary') : this.bgColor)
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
       .opacity(this.disabled ? 0.5 : 1)
       .onClick(() => {
-        if (!this.disabled && this.onClick) {
-          this.onClick();
+        if (!this.disabled) {
+          // Click handled by parent via .onClick() on component instance
         }
       })
       .onTouch((event: TouchEvent) => {

@@ -98,8 +98,8 @@ struct SettingsPage {
 
               CircularButton({
                 label: 'Clear All',
-                size: 'small',
-                backgroundColor: $r('app.color.accent_error')
+                buttonSize: 'small',
+                bgColor: $r('app.color.accent_error')
               })
               .onClick(() => {
                 this.showConfirmClear = true;
@@ -174,8 +174,8 @@ struct SettingsPage {
             Row() {
               CircularButton({
                 label: 'Cancel',
-                size: 'medium',
-                backgroundColor: $r('app.color.background_secondary')
+                buttonSize: 'medium',
+                bgColor: $r('app.color.background_secondary')
               })
               .onClick(() => {
                 this.showConfirmClear = false;
@@ -183,8 +183,8 @@ struct SettingsPage {
 
               CircularButton({
                 label: 'Delete All',
-                size: 'medium',
-                backgroundColor: $r('app.color.accent_error')
+                buttonSize: 'medium',
+                bgColor: $r('app.color.accent_error')
               })
               .onClick(() => {
                 this.handleClearAll();

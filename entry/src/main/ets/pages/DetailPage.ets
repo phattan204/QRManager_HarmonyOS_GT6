@@ -177,7 +177,7 @@ struct DetailPage {
               itemAccountNo: this.itemAccountNo,
               itemAccountName: this.itemAccountName,
               itemAmount: this.itemAmount,
-              size: 220
+              qrSize: 220
             })
             .margin({ top: 16 })
 
@@ -240,8 +240,8 @@ struct DetailPage {
               CircularButton({
                 label: 'Delete',
                 icon: $r('app.media.icon_delete'),
-                size: 'medium',
-                backgroundColor: $r('app.color.accent_error')
+                buttonSize: 'medium',
+                bgColor: $r('app.color.accent_error')
               })
               .onClick(() => {
                 this.handleDelete();

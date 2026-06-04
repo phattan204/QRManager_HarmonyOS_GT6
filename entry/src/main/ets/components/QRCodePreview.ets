@@ -20,7 +20,7 @@ export struct QRCodePreview {
   @Prop @Watch('onContentChanged') accountNo: string = '';
   @Prop @Watch('onContentChanged') accountName: string = '';
   @Prop @Watch('onContentChanged') amount: string = '';
-  @Prop size: number = 160;
+  @Prop qrSize: number = 160;
 
   @State isValid: boolean = false;
 
@@ -44,17 +44,17 @@ export struct QRCodePreview {
       Stack() {
         // Background circle
         Circle()
-          .width(this.size + 20)
-          .height(this.size + 20)
+          .width(this.qrSize + 20)
+          .height(this.qrSize + 20)
           .fill($r('app.color.background_secondary'))
 
         // QR Code Canvas or empty state
         if (this.isValid) {
           Canvas(this.context)
-            .width(this.size - 20)
-            .height(this.size - 20)
+            .width(this.qrSize - 20)
+            .height(this.qrSize - 20)
             .backgroundColor($r('app.color.qr_background'))
-            .borderRadius((this.size - 20) / 2)
+            .borderRadius((this.qrSize - 20) / 2)
             .onReady(() => {
               this.isCanvasReady = true;
               this.drawPreview();
@@ -82,10 +82,10 @@ export struct QRCodePreview {
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
           .backgroundColor($r('app.color.accent_primary'))
           .borderRadius(8)
-          .position({ x: this.size / 2 - 30, y: 10 })
+          .position({ x: this.qrSize / 2 - 30, y: 10 })
       }
-      .width(this.size)
-      .height(this.size)
+      .width(this.qrSize)
+      .height(this.qrSize)
     }
     .alignItems(HorizontalAlign.Center)
   }
@@ -122,7 +122,7 @@ export struct QRCodePreview {
       this.isValid = formattedContent.length > 0;
 
       if (this.isValid && this.isCanvasReady) {
-        const canvasSize = this.size - 20;
+        const canvasSize = this.qrSize - 20;
         const matrix = QRCodeGenerator.generateMatrix(formattedContent);
         const moduleSize = canvasSize / (matrix.length + 8);
         const offset = moduleSize * 4;

@@ -4,6 +4,7 @@ import Want from '@ohos.app.ability.Want';
 import hilog from '@ohos.hilog';
 import window from '@ohos.window';
 import { DatabaseService } from '../services/DatabaseService';
+import { BusinessError } from '@ohos.base';
 
 const TAG = 'EntryAbility';
 
@@ -20,11 +21,11 @@ export default class EntryAbility extends UIAbility {
     globalThis.abilityContext = this.context;
 
     // Initialize database with context for Lite storage
-    const db = DatabaseService.getInstance();
+    const db: DatabaseService = DatabaseService.getInstance();
     db.initialize(this.context);
 
     // Check for pending import file (pushed via HDC)
-    const imported = db.importFromFile(this.context);
+    const imported: number = db.importFromFile(this.context);
     if (imported > 0) {
       hilog.info(0, TAG, 'Imported ' + imported + ' QR code(s) from file');
     }
@@ -39,7 +40,7 @@ export default class EntryAbility extends UIAbility {
 
     // Set main window for wearable
     try {
-      windowStage.loadContent('pages/Index', (err, data) => {
+      windowStage.loadContent('pages/Index', (err: BusinessError, data: void) => {
         if (err.code) {
           hilog.error(0, TAG, 'Load content failed: ' + err.message);
           return;
@@ -47,7 +48,8 @@ export default class EntryAbility extends UIAbility {
         hilog.info(0, TAG, 'Load content success');
       });
     } catch (error) {
-      hilog.error(0, TAG, 'Window stage error: ' + error);
+      const errMsg = error as BusinessError;
+      hilog.error(0, TAG, 'Window stage error: ' + errMsg.message);
     }
   }
 

@@ -1,18 +1,17 @@
-import storage from '@ohos.data.storage';
 import fileFs from '@ohos.file.fs';
-import { QRType, QRCodeItem, QRCodeCreateParams, QRCodeUpdateParams, WifiData, PaymentData } from '../models/QRCodeItem';
+import { QRType, QRCodeItem, QRCodeCreateParams, QRCodeUpdateParams } from '../models/QRCodeItem';
 import { Logger } from '../utils/Logger';
+import { Context } from '@kit.AbilityKit';
 
 const TAG = 'DatabaseService';
-const STORAGE_KEY = 'qr_codes';
 
 /**
- * Local storage service using @ohos.data.storage (Lite ArkTS compatible)
- * Replaces @ohos.data.preferences which is not available on Lite devices
+ * Local storage service using @ohos.file.fs (Lite ArkTS compatible)
+ * Persists QR codes as a JSON file — replaces deprecated @ohos.data.storage
  */
 export class DatabaseService {
   private static instance: DatabaseService;
-  private store: storage.Storage | null = null;
+  private filePath: string = '';
   private items: QRCodeItem[] = [];
 
   private constructor() {}
@@ -26,8 +25,14 @@ export class DatabaseService {
 
   initialize(context: Context): void {
     try {
-      const path = context.filesDir + '/qr_code_storage';
-      this.store = storage.getStorageSync(path);
+      const dir = context.filesDir + '/qr_code_storage';
+      // Ensure directory exists
+      try {
+        fileFs.accessSync(dir);
+      } catch (e) {
+        fileFs.mkdirSync(dir);
+      }
+      this.filePath = dir + '/qr_codes.json';
       this.loadFromStorage();
       Logger.info(TAG, 'Database initialized');
     } catch (error) {
@@ -36,11 +41,24 @@ export class DatabaseService {
   }
 
   private loadFromStorage(): void {
-    if (!this.store) return;
+    if (!this.filePath) return;
 
     try {
-      const data = this.store.getSync(STORAGE_KEY, '[]') as string;
-      this.items = JSON.parse(data);
+      fileFs.accessSync(this.filePath);
+    } catch (e) {
+      this.items = [];
+      return;
+    }
+
+    try {
+      const file = fileFs.openSync(this.filePath, fileFs.OpenMode.READ_ONLY);
+      const stat = fileFs.statSync(this.filePath);
+      const buf = new ArrayBuffer(stat.size);
+      fileFs.readSync(file.fd, buf);
+      fileFs.closeSync(file);
+
+      const text = this.arrayBufferToString(buf);
+      this.items = JSON.parse(text);
       Logger.info(TAG, 'Loaded ' + this.items.length + ' items');
     } catch (error) {
       Logger.error(TAG, 'Load failed: ' + error);
@@ -49,11 +67,13 @@ export class DatabaseService {
   }
 
   private saveToStorage(): void {
-    if (!this.store) return;
+    if (!this.filePath) return;
 
     try {
-      this.store.putSync(STORAGE_KEY, JSON.stringify(this.items));
-      this.store.flushSync();
+      const json = JSON.stringify(this.items);
+      const file = fileFs.openSync(this.filePath, fileFs.OpenMode.WRITE_ONLY | fileFs.OpenMode.CREATE | fileFs.OpenMode.TRUNC);
+      fileFs.writeSync(file.fd, json);
+      fileFs.closeSync(file);
       Logger.debug(TAG, 'Saved ' + this.items.length + ' items');
     } catch (error) {
       Logger.error(TAG, 'Save failed: ' + error);
@@ -155,10 +175,7 @@ export class DatabaseService {
 
   clear(): void {
     this.items = [];
-    if (this.store) {
-      this.store.putSync(STORAGE_KEY, '[]');
-      this.store.flushSync();
-    }
+    this.saveToStorage();
     Logger.info(TAG, 'Database cleared');
   }
 
@@ -176,7 +193,6 @@ export class DatabaseService {
     let imported = 0;
 
     try {
-      // Check if import file exists using accessSync
       fileFs.accessSync(importPath);
     } catch (e) {
       Logger.debug(TAG, 'No import file found');

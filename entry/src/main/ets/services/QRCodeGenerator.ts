@@ -1,7 +1,4 @@
 import { ContentType, WifiData, PaymentData } from '../models/QRCodeItem';
-import { Logger } from '../utils/Logger';
-
-const TAG = 'QRCodeGenerator';
 
 /**
  * QR Code content encoder - Lite ArkTS compatible (v1)
@@ -190,29 +187,4 @@ export class QRCodeGenerator {
     return result;
   }
 
-  /**
-   * Get recommended error correction level
-   */
-  static getErrorCorrectionLevel(contentType: string): string {
-    switch (contentType) {
-      case ContentType.URL:
-        return 'M';
-      case ContentType.WIFI:
-        return 'M';
-      default:
-        return 'L';
-    }
-  }
-
-  /**
-   * Estimate QR code version needed
-   */
-  static estimateVersion(contentLength: number): number {
-    if (contentLength <= 25) return 1;
-    if (contentLength <= 47) return 2;
-    if (contentLength <= 77) return 3;
-    if (contentLength <= 114) return 4;
-    if (contentLength <= 154) return 5;
-    return Math.min(10, Math.ceil(contentLength / 50));
-  }
 }

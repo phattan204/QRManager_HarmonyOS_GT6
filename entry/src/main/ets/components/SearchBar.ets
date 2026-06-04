@@ -7,10 +7,7 @@ export struct SearchBar {
   @Prop placeholder: string = 'Search...';
   @Prop searchText: string = '';
   onSearch?: (query: string) => void;
-  onCancel?: () => void;
   onChange?: (query: string) => void;
-
-  @State private isFocused: boolean = false;
 
   build() {
     Row() {

@@ -180,7 +180,7 @@ struct CreatePage {
               accountNo: this.accountNo,
               accountName: this.accountName,
               amount: this.amount,
-              size: 180
+              qrSize: 180
             })
             .margin({ top: 16 })
           }
@@ -214,7 +214,7 @@ struct CreatePage {
           // Create button
           CircularButton({
             label: this.isSaving ? 'Creating...' : 'Create QR Code',
-            size: 'large',
+            buttonSize: 'large',
             disabled: this.isSaving || !this.isValid()
           })
           .onClick(() => {

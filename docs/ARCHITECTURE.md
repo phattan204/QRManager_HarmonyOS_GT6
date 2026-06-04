@@ -1,7 +1,7 @@
-# QR Manager for HarmonyOS - Architecture Specification
+# QR Manager for HarmonyOS — Architecture Specification
 
 **Version:** 1.0.0  
-**Target Platform:** HarmonyOS 5.0+ (API 12)  
+**Target Platform:** HarmonyOS 5.0+ (API 21, Lite ArkTS)  
 **Device:** HUAWEI Watch GT 6 (Wearable)  
 **Display:** 466×466 Circular AMOLED  
 
@@ -11,32 +11,46 @@
 
 ### 1.1 Application Purpose
 
-QR Manager is a native HarmonyOS wearable application for storing, managing, creating, and scanning QR codes and barcodes. The application is optimized for circular watch displays with a modern, glanceable UI.
+QR Manager is a native HarmonyOS Lite wearable application for storing, managing, and creating QR codes. The application is optimized for circular watch displays with a modern, glanceable UI.
 
 ### 1.2 Core Features
 
-| Feature | Description | Priority |
-|---------|-------------|----------|
-| Storage | Local persistence of QR/barcode data | P0 |
-| Management | Browse, search, favorite, delete | P0 |
-| Create | Generate QR from multiple content types | P0 |
-| Scan | Camera-based QR/barcode detection | P1 |
-| Preview | Real-time QR preview during creation | P1 |
-| Share | Export/share QR codes | P2 |
+| Feature | Description | Priority | Status |
+|---------|-------------|----------|--------|
+| Storage | Local persistence of QR code data | P0 | ✅ Done |
+| Management | Browse, search, favorite, delete | P0 | ✅ Done |
+| Create | Generate QR from multiple content types | P0 | ✅ Done |
+| Preview | Real-time QR preview during creation | P1 | ✅ Done |
+| Scan | Camera-based QR/barcode detection | P1 | ❌ Planned |
+| Share | Export/share QR codes | P2 | ❌ Planned |
 
 ### 1.3 Supported Content Types
 
 ```typescript
-enum ContentType {
-  TEXT = 'text',      // Plain text content
-  URL = 'url',        // Web URLs (auto-prefixes https://)
-  CONTACT = 'contact',// vCard 3.0 format
-  WIFI = 'wifi',      // WiFi credentials (WPA/WEP/none)
-  EMAIL = 'email',    // Email addresses (mailto:)
-  PHONE = 'phone',    // Phone numbers (tel:)
-  SMS = 'sms'         // SMS numbers (smsto:)
-}
+const ContentType = {
+  TEXT: 'text',      // Plain text content
+  URL: 'url',        // Web URLs (auto-prefixes https://)
+  WIFI: 'wifi',      // WiFi credentials (WPA/WEP/none)
+  PAYMENT: 'payment' // VietQR/EMVCo banking QR
+} as const;
 ```
+
+> **Note:** Lite ArkTS does not support `enum`. All enum-like values use `as const` objects.
+
+### 1.4 Lite ArkTS Constraints
+
+The Watch GT 6 runs Lite ArkTS with significant restrictions:
+
+| Constraint | Impact |
+|------------|--------|
+| No `enum` | Use `as const` objects |
+| No `Record`, `Omit`, `Partial` | Use explicit interfaces |
+| No `$$` two-way binding | Use `@Prop` + callback pattern |
+| No `@kit.*` imports | Use `@ohos.*` imports only |
+| No Web/SVG rendering | Use Canvas for QR rendering |
+| No `Toggle` component | Use `Switch` instead |
+| No `Map` type | Use plain objects or arrays |
+| No `FlexWrap` | Use `Scroll` + `Row`/`Column` |
 
 ---
 
@@ -48,7 +62,7 @@ enum ContentType {
 ┌─────────────────────────────────────────────────────────────┐
 │                    Presentation Layer                        │
 │  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
-│  │   Index     │   Create    │    Scan     │   Detail    │  │
+│  │   Index     │   Create    │   Detail    │  Settings   │  │
 │  │   Page      │    Page     │    Page     │    Page     │  │
 │  └─────────────┴─────────────┴─────────────┴─────────────┘  │
 │  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
@@ -57,16 +71,16 @@ enum ContentType {
 │  └─────────────┴─────────────┴─────────────┴─────────────┘  │
 ├─────────────────────────────────────────────────────────────┤
 │                    Business Logic Layer                      │
-│  ┌─────────────────┬─────────────────┬─────────────────┐    │
-│  │  DatabaseService│ QRCodeGenerator │ BarcodeScanner  │    │
-│  │   (Storage)     │   (Encoding)    │   (Detection)   │    │
-│  └─────────────────┴─────────────────┴─────────────────┘    │
+│  ┌─────────────────┬─────────────────┐                      │
+│  │  DatabaseService│ QRCodeGenerator │                      │
+│  │   (Storage)     │   (Encoding)    │                      │
+│  └─────────────────┴─────────────────┘                      │
 ├─────────────────────────────────────────────────────────────┤
 │                      Data Layer                              │
-│  ┌─────────────────┬─────────────────┐                       │
-│  │  @ohos.data.    │   Local Cache   │                       │
-│  │  preferences    │   (Map)         │                       │
-│  └─────────────────┴─────────────────┘                       │
+│  ┌─────────────────┐                                       │
+│  │  @ohos.file.fs  │  JSON file persistence                │
+│  │  (qr_codes.json)│                                       │
+│  └─────────────────┘                                       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -74,11 +88,11 @@ enum ContentType {
 
 | Pattern | Usage | Location |
 |---------|-------|----------|
-| Singleton | Service instances | `DatabaseService`, `BarcodeScanner` |
+| Singleton | Service instances | `DatabaseService` |
 | Repository | Data access abstraction | `DatabaseService` |
-| Factory | QR code generation | `QRCodeGenerator` |
-| Observer | State updates | ArkUI `@State`, `@Prop`, `@Link` |
-| Strategy | Content type formatting | `QRCodeGenerator.formatContent()` |
+| Factory | QR code generation | `QRCodeGenerator.formatContent()` |
+| Strategy | Content type formatting | `QRCodeGenerator` per-type methods |
+| Observer | State updates | ArkUI `@State`, `@Prop`, `@Watch` |
 
 ---
 
@@ -89,41 +103,42 @@ enum ContentType {
 ```
 wearos-harmony-qr/
 ├── AppScope/                          # Application-level config
-│   ├── app.json5                      # Bundle name, version, icons
-│   └── resources/base/element/
-│       └── string.json                # Global strings
+│   ├── app.json5                      # Bundle name, version, icons, API version
+│   └── resources/base/
+│       ├── element/string.json        # Global strings
+│       └── media/app_icon.svg         # App icon
 │
 ├── entry/                             # Main module
 │   ├── src/main/
-│   │   ├── module.json5               # Module config, permissions
+│   │   ├── module.json5               # Module config, permissions, abilities
 │   │   │
-│   │   ├── ets/                       # TypeScript source code
+│   │   ├── ets/                        # ArkTS source code
 │   │   │   ├── entryability/
-│   │   │   │   └── EntryAbility.ets   # App lifecycle, window setup
+│   │   │   │   └── EntryAbility.ets    # App lifecycle, window setup, DB init
+│   │   │   ├── entrybackupability/
+│   │   │   │   └── EntryBackupAbility.ets  # Backup/restore stub
 │   │   │   │
-│   │   │   ├── pages/                 # UI Screens (5 pages)
-│   │   │   │   ├── Index.ets          # Home: list + search
-│   │   │   │   ├── CreatePage.ets     # Create: form + preview
-│   │   │   │   ├── ScanPage.ets       # Scanner: camera view
-│   │   │   │   ├── DetailPage.ets     # Detail: QR display
-│   │   │   │   └── SettingsPage.ets   # Settings: config
+│   │   │   ├── pages/                 # UI Screens (4 pages)
+│   │   │   │   ├── Index.ets          # Home: list + search + favorites
+│   │   │   │   ├── CreatePage.ets     # Create: form + live preview
+│   │   │   │   ├── DetailPage.ets     # Detail: QR display + actions
+│   │   │   │   └── SettingsPage.ets   # Settings: storage info + clear
 │   │   │   │
-│   │   │   ├── components/            # Reusable UI (5 components)
-│   │   │   │   ├── QRCodeCard.ts      # List item card
-│   │   │   │   ├── QRCodeDisplay.ts   # Full QR renderer
-│   │   │   │   ├── QRCodePreview.ts   # Live preview
-│   │   │   │   ├── CircularButton.ts  # Round action button
-│   │   │   │   ├── SearchBar.ts       # Search input
-│   │   │   │   └── index.ts           # Exports
+│   │   │   ├── components/            # Reusable UI (4 components)
+│   │   │   │   ├── QRCodeCard.ets     # List item card
+│   │   │   │   ├── QRCodeDisplay.ets  # Full QR renderer (Canvas)
+│   │   │   │   ├── QRCodePreview.ets  # Live preview (Canvas)
+│   │   │   │   ├── CircularButton.ets  # Round action button
+│   │   │   │   ├── SearchBar.ets      # Search input
+│   │   │   │   └── index.ets          # Barrel exports
 │   │   │   │
-│   │   │   ├── services/              # Business logic (3 services)
-│   │   │   │   ├── DatabaseService.ts # Local storage
-│   │   │   │   ├── QRCodeGenerator.ts # QR encoding
-│   │   │   │   ├── BarcodeScanner.ts  # Camera scanning
+│   │   │   ├── services/              # Business logic (2 services)
+│   │   │   │   ├── DatabaseService.ts # File-based JSON storage
+│   │   │   │   └── QRCodeGenerator.ts # QR content encoding + matrix
 │   │   │   │
 │   │   │   ├── models/                # Data types
-│   │   │   │   ├── QRCodeItem.ts      # Main data model
-│   │   │   │   └── index.ts           # Exports
+│   │   │   │   ├── QRCodeItem.ts      # Main data model + content types
+│   │   │   │   └── index.ts           # Barrel exports
 │   │   │   │
 │   │   │   └── utils/                 # Utilities
 │   │   │       └── Logger.ts          # Logging wrapper
@@ -131,13 +146,18 @@ wearos-harmony-qr/
 │   │   └── resources/base/            # Resources
 │   │       ├── element/
 │   │       │   ├── color.json         # Color palette
-│   │       │   └── string.json        # Localized strings
-│   │       ├── media/                 # Icons, images (SVG/PNG)
+│   │       │   ├── string.json        # Localized strings
+│   │       │   └── float.json         # Float dimensions
+│   │       ├── media/                 # Icons (SVG)
 │   │       └── profile/
 │   │           └── main_pages.json    # Page routes
 │   │
 │   ├── build-profile.json5            # Build config
 │   └── oh-package.json5               # Dependencies
+│
+├── scripts/                           # Utility scripts
+│   ├── import-qr.js                   # HDC import tool
+│   └── qr-data-example.json           # Import format example
 │
 ├── build-profile.json5                # App build config
 ├── oh-package.json5                   # App dependencies
@@ -149,15 +169,15 @@ wearos-harmony-qr/
 
 | File | Lines | Responsibility |
 |------|-------|----------------|
-| `EntryAbility.ets` | ~80 | App lifecycle, window configuration, DB init |
-| `Index.ets` | ~180 | Home screen, list rendering, navigation |
-| `CreatePage.ets` | ~350 | Form handling, live preview, validation |
-| `ScanPage.ets` | ~220 | Camera control, scan result handling |
-| `DetailPage.ets` | ~200 | QR display, actions (copy, share, delete) |
-| `SettingsPage.ets` | ~180 | App settings, data management |
-| `DatabaseService.ts` | ~150 | CRUD operations, preferences API |
-| `QRCodeGenerator.ts` | ~180 | Content formatting, SVG generation |
-| `BarcodeScanner.ts` | ~180 | Camera API, scan result parsing |
+| `EntryAbility.ets` | ~67 | App lifecycle, window config, DB init, import check |
+| `EntryBackupAbility.ets` | ~16 | Backup/restore stub |
+| `Index.ets` | ~219 | Home screen, list, search, favorites filter |
+| `CreatePage.ets` | ~530 | Form handling, live preview, validation, templates |
+| `DetailPage.ets` | ~280 | QR display, content preview, delete, favorite |
+| `SettingsPage.ets` | ~211 | Storage stats, clear data, about info |
+| `DatabaseService.ts` | ~240 | CRUD, search, favorites, file I/O, import |
+| `QRCodeGenerator.ts` | ~170 | Content formatting, QR matrix generation |
+| `Logger.ts` | ~49 | Level-filtered console logging |
 
 ---
 
@@ -166,57 +186,81 @@ wearos-harmony-qr/
 ### 4.1 Core Entities
 
 ```typescript
-// Primary data model
-interface QRCodeItem {
-  id: string;           // Unique identifier (timestamp + random)
-  type: QRType;         // 'qr' | 'barcode'
-  contentType: ContentType;
-  content: string;      // Raw or JSON-stringified content
-  label?: string;       // User-defined label
-  createdAt: number;    // Unix timestamp
-  updatedAt: number;    // Unix timestamp
-  favorite: boolean;    // Favorite flag
-  scanCount: number;    // Usage tracking
-  contactData?: ContactData;  // Structured contact info
-  wifiData?: WifiData;        // Structured WiFi info
-}
+const QRType = {
+  QR_CODE: 'qr'
+} as const;
 
-// vCard data structure
-interface ContactData {
-  name: string;
-  phone?: string;
-  email?: string;
-  organization?: string;
-  title?: string;
-}
+const ContentType = {
+  TEXT: 'text',
+  URL: 'url',
+  WIFI: 'wifi',
+  PAYMENT: 'payment'
+} as const;
 
-// WiFi credential structure
 interface WifiData {
   ssid: string;
   password: string;
-  encryption: 'WPA' | 'WEP' | 'none';
+  encryption: string;  // 'WPA' | 'WEP' | 'none' — string for Lite
   hidden?: boolean;
+}
+
+interface PaymentData {
+  bankBin: string;       // Bank ID (BIN), e.g. 970415
+  accountNo: string;     // Account number
+  accountName: string;   // Account holder name
+  amount: string;        // Amount (optional, can be empty)
+}
+
+interface QRCodeItem {
+  id: string;
+  type: string;           // QRType values
+  contentType: string;     // ContentType values
+  content: string;
+  label?: string;
+  createdAt: number;
+  updatedAt: number;
+  favorite: boolean;
+  scanCount: number;
+  wifiData?: WifiData;
+  paymentData?: PaymentData;
+}
+
+interface QRCodeCreateParams {
+  type: string;
+  contentType: string;
+  content: string;
+  label?: string;
+  wifiData?: WifiData;
+  paymentData?: PaymentData;
+}
+
+interface QRCodeUpdateParams {
+  type?: string;
+  contentType?: string;
+  content?: string;
+  label?: string;
+  favorite?: boolean;
+  scanCount?: number;
+  wifiData?: WifiData;
+  paymentData?: PaymentData;
 }
 ```
 
 ### 4.2 Data Flow
 
 ```
-User Input → Form State → Validation → Service → Storage
-                                           ↓
-UI Update ← State Change ← Notification ← Event
+User Input → Form State → Validation → DatabaseService → JSON File
+                                              ↓
+UI Update ← @State Change ← Service Response ← Event
 ```
 
 ### 4.3 Storage Schema
 
 ```
-Preferences File: qr_code_storage
-Key: qr_codes
-Value: JSON array of QRCodeItem
+File: {filesDir}/qr_code_storage/qr_codes.json
+Content: JSON array of QRCodeItem[]
 
-Cache: Map<string, QRCodeItem>
-  - Key: item.id
-  - Value: QRCodeItem object
+In-memory: items[] (loaded on initialize, synced on every write)
 ```
 
 ---
@@ -236,48 +280,60 @@ Index (Page)
 │   └── List
 │       └── QRCodeCard (Component) [ForEach]
 └── Bottom Navigation Row
-    └── CircularButton (Component) × 4
+    ├── Home Button
+    ├── Create Button
+    └── Settings Button
 
 CreatePage (Page)
-├── Header Row
+├── Header Row (Back + Title)
 ├── Scroll
-│   ├── Type Toggle Row
-│   ├── Content Type Flex
-│   ├── Input Forms
-│   ├── QRCodePreview (Component)
+│   ├── Template Picker (collapsible)
+│   ├── Content Type Selector
+│   ├── Input Forms (Text/URL/WiFi/Payment)
+│   ├── QRCodePreview (Component, Canvas)
 │   ├── Label Input
-│   └── Create Button
-└── (Live State Updates)
+│   └── CircularButton (Create)
+└── (Live State Updates via @Watch)
 
 DetailPage (Page)
-├── Header Row
+├── Header Row (Back + Title + Favorite)
 ├── Scroll
-│   ├── QRCodeDisplay (Component)
-│   ├── Content Text
+│   ├── QRCodeDisplay (Component, Canvas)
+│   ├── Content Preview
 │   ├── Metadata Row
-│   └── Action Buttons Row
-└── (Item Data from Params)
+│   └── CircularButton (Delete)
+└── (Item Data from Router Params)
+
+SettingsPage (Page)
+├── Header Row (Back + Title)
+├── Scroll
+│   ├── Storage Section (item count + clear)
+│   └── About Section
+└── Confirmation Dialog (inline)
 ```
 
 ### 5.2 Component Props & State
 
 | Component | Props | State | Events |
 |-----------|-------|-------|--------|
-| `QRCodeCard` | item, isSelected | isHovered | onSelect, onFavorite |
-| `QRCodeDisplay` | item, size | svgContent | - |
-| `QRCodePreview` | type, contentType, content, size | svgContent, isValid | - |
-| `CircularButton` | label, icon, size, disabled | isPressed | onClick |
-| `SearchBar` | placeholder, searchText (Link) | isFocused | onSearch, onCancel |
+| `QRCodeCard` | itemId, itemType, itemContentType, itemContent, itemLabel, itemScanCount, itemFavorite, isSelected | — | onSelect, onFavorite |
+| `QRCodeDisplay` | itemId, itemType, itemContentType, itemContent, itemLabel, itemWifi*, itemBank*, qrSize | isCanvasReady | — |
+| `QRCodePreview` | selectedType, selectedContentType, content, wifi*, bank*, qrSize | isValid, isCanvasReady | — |
+| `CircularButton` | label, icon, bgColor, textColor, buttonSize, disabled | isPressed | — (parent uses .onClick()) |
+| `SearchBar` | placeholder, searchText | — | onSearch, onChange |
+
+> **Note:** Props `size`, `backgroundColor`, `onClick` are renamed to `qrSize`, `bgColor`, `buttonSize` to avoid collision with `CustomComponent` built-in attributes.
 
 ### 5.3 ArkUI State Management
 
 ```typescript
 // State decorators used:
-@State   - Local component state
-@Prop    - One-way parent→child data flow
-@Link    - Two-way data binding
-@Watch   - Observe state changes (if needed)
+@State   - Local component state (mutable)
+@Prop    - One-way parent→child data flow (immutable in child)
+@Watch   - Observe state/prop changes, trigger Canvas redraw
 ```
+
+> **Note:** `@Link` is not used. Two-way binding is replaced with `@Prop` + callback pattern for Lite compatibility.
 
 ---
 
@@ -285,91 +341,66 @@ DetailPage (Page)
 
 ### 6.1 DatabaseService
 
-**Purpose:** Local data persistence using Preferences API
+**Purpose:** Local data persistence using file-based JSON storage
+
+**Implementation:** Singleton service using `@ohos.file.fs` for read/write of `qr_codes.json`.
 
 **Methods:**
 ```typescript
 class DatabaseService {
   // Lifecycle
-  initialize(): Promise<void>
-  
+  initialize(context: Context): void
+
   // CRUD
-  getAll(): Promise<QRCodeItem[]>
-  getById(id: string): Promise<QRCodeItem | undefined>
-  create(item): Promise<QRCodeItem>
-  update(id: string, updates): Promise<QRCodeItem | undefined>
-  delete(id: string): Promise<boolean>
-  
+  getAll(): QRCodeItem[]
+  getById(id: string): QRCodeItem | undefined
+  create(params: QRCodeCreateParams): QRCodeItem
+  update(id: string, updates: QRCodeUpdateParams): QRCodeItem | undefined
+  delete(id: string): boolean
+
   // Specialized
-  incrementScanCount(id: string): Promise<void>
-  toggleFavorite(id: string): Promise<QRCodeItem | undefined>
-  search(query: string): Promise<QRCodeItem[]>
-  getFavorites(): Promise<QRCodeItem[]>
-  getCount(): Promise<number>
-  clear(): Promise<void>
+  incrementScanCount(id: string): void
+  toggleFavorite(id: string): QRCodeItem | undefined
+  search(query: string): QRCodeItem[]
+  getFavorites(): QRCodeItem[]
+  getCount(): number
+  clear(): void
+
+  // Import
+  importFromFile(context: Context): number
 }
 ```
 
-**Storage Limits:**
-- Preferences API: ~1MB total
-- Estimated capacity: 100-200 QR codes
-- For larger datasets: migrate to SQLite
+**Storage Details:**
+- File path: `{context.filesDir}/qr_code_storage/qr_codes.json`
+- Directory auto-created on initialize
+- Full read on load, full write on every mutation
+- In-memory `items[]` array for fast reads
 
 ### 6.2 QRCodeGenerator
 
-**Purpose:** Format content and generate QR code representations
+**Purpose:** Format content and generate QR code matrix for Canvas rendering
 
 **Methods:**
 ```typescript
 class QRCodeGenerator {
   // Content formatting
-  static formatContent(contentType, data): string
-  
-  // QR generation
-  static generateSVG(content, size): string
-  
-  // Utilities
-  static getErrorCorrectionLevel(contentType): 'L'|'M'|'Q'|'H'
-  static estimateVersion(contentLength): number
+  static formatContent(contentType: string, data): string
+
+  // Matrix generation (for Canvas)
+  static generateMatrix(content: string): boolean[][]
 }
 ```
 
 **Content Formatters:**
 | Type | Format Standard | Example |
 |------|-----------------|---------|
+| Text | Plain text | `Hello World` |
 | URL | RFC 3986 | `https://example.com` |
-| vCard | vCard 3.0 | `BEGIN:VCARD...END:VCARD` |
-| WiFi | EPC/QR Code | `WIFI:T:WPA;S:ssid;P:pass;;` |
-| Email | RFC 2368 | `mailto:user@example.com` |
-| Phone | RFC 3966 | `tel:+1234567890` |
-| SMS | URI Scheme | `smsto:+1234567890` |
+| WiFi | EPC/QR Code | `WIFI:T:WPA;S:ssid;P:pass;H:false;;` |
+| Payment | EMVCo MPQR | `00020101021226...6304XXXX` |
 
-### 6.3 BarcodeScanner
-
-**Purpose:** Camera control and QR/barcode detection
-
-**Methods:**
-```typescript
-class BarcodeScanner {
-  // Lifecycle
-  initialize(): Promise<void>
-  startScan(config): Promise<void>
-  stopScan(): Promise<void>
-  
-  // Processing
-  processScanResult(rawContent, format): ScanResult
-  parseWifiData(content): WifiData | null
-  parseVCardData(content): ContactData | null
-  
-  // State
-  isCurrentlyScanning(): boolean
-}
-```
-
-**Camera Pipeline:**
-```
-Camera Manager → Capture Session → Image Analysis → QR Detection → Result
-```
+> **⚠️ Known Issue:** `generateMatrix()` uses a simplified hash-based pattern, NOT real QR encoding. The output is visually QR-like but **not scannable**. This must be replaced with a proper QR encoding library for production use.
 
 ---
 
@@ -405,6 +436,10 @@ Camera Manager → Capture Session → Image Analysis → QR Detection → Resul
     "secondary": "#009688",
     "error": "#CF6679",
     "success": "#4CAF50"
+  },
+  "qr": {
+    "foreground": "#000000",
+    "background": "#FFFFFF"
   }
 }
 ```
@@ -430,8 +465,7 @@ Camera Manager → Capture Session → Image Analysis → QR Detection → Resul
 | Gesture | Action |
 |---------|--------|
 | Tap | Select/activate |
-| Long Press | Context menu (future) |
-| Swipe (horizontal) | Navigate between tabs |
+| Long Press | (Future: context menu) |
 | Swipe (vertical) | Scroll content |
 | Crown Rotation | Scroll (if supported) |
 
@@ -452,29 +486,19 @@ Camera Manager → Capture Session → Image Analysis → QR Detection → Resul
 
 | Concern | Mitigation |
 |---------|------------|
-| Local storage encryption | Preferences API (sandboxed) |
+| Local storage | App sandbox (filesDir) |
 | Sensitive data (WiFi passwords) | Stored in app sandbox only |
-| Camera permission | Runtime permission request |
-| Data export | User-initiated only |
+| WiFi info access | `ohos.permission.GET_WIFI_INFO` |
+| Data export | User-initiated only (HDC import) |
 
 ### 8.2 Permission Model
 
 ```json
 {
-  "name": "ohos.permission.CAMERA",
-  "reason": "Required for scanning QR/Barcodes",
-  "usedScene": {
-    "abilities": ["EntryAbility"],
-    "when": "inuse"
-  }
+  "name": "ohos.permission.GET_WIFI_INFO",
+  "reason": "Required for WiFi QR code creation"
 }
 ```
-
-**Permission Flow:**
-1. User taps Scan button
-2. System shows permission dialog
-3. On grant: camera starts
-4. On deny: show error with retry option
 
 ---
 
@@ -484,26 +508,26 @@ Camera Manager → Capture Session → Image Analysis → QR Detection → Resul
 
 | Area | Strategy |
 |------|----------|
-| Storage | In-memory cache (Map) + lazy persistence |
-| Rendering | Virtualized lists, clipped QR rendering |
-| QR Generation | SVG-based, sized appropriately |
-| Camera | Background scan loop with throttling |
+| Storage | In-memory array + lazy file persistence |
+| Rendering | Canvas-based QR (no DOM/SVG overhead) |
+| QR Generation | Matrix cached per render cycle |
+| Search | In-memory filter (no I/O) |
 
 ### 9.2 Resource Limits
 
 | Resource | Limit | Notes |
 |----------|-------|-------|
-| Storage | ~1MB | Preferences API |
+| Storage | ~1MB (JSON file) | Estimated 100-200 QR codes |
 | Memory | 64MB | Wearable constraint |
 | QR Code Size | 220px max | Display fitting |
-| List Items | 100+ | With virtualization |
+| List Items | 100+ | ForEach (consider LazyForEach for scale) |
 
 ### 9.3 Battery Optimization
 
-- Camera auto-stops after 30s inactivity
 - Dark theme for AMOLED efficiency
 - Minimal background processing
-- Debounced search input
+- No persistent network connections
+- Canvas redraw only on content change (@Watch)
 
 ---
 
@@ -513,20 +537,19 @@ Camera Manager → Capture Session → Image Analysis → QR Detection → Resul
 
 | Category | Handling |
 |----------|----------|
-| Storage errors | Log + user notification |
-| Camera errors | Graceful fallback + retry |
-| Invalid content | Form validation |
-| Network (none) | N/A - offline first |
+| Storage errors | Log + fallback to empty state |
+| Invalid content | Form validation before save |
+| File I/O errors | Try-catch with Logger |
+| Import errors | Skip invalid items, log warning |
 
-### 10.2 Error Boundaries
+### 10.2 Error Pattern
 
 ```typescript
 try {
-  await service.operation();
+  service.operation();
 } catch (error) {
-  Logger.error(TAG, `Operation failed: ${error}`);
-  // Show user-friendly message
-  // Optionally retry
+  Logger.error(TAG, 'Operation failed: ' + error);
+  // Graceful degradation
 }
 ```
 
@@ -546,12 +569,12 @@ try {
 ### 11.2 Critical Test Scenarios
 
 1. Create QR code with all content types
-2. Scan and save QR/barcode
-3. Search and filter functionality
-4. Favorite toggle persistence
-5. Delete confirmation flow
-6. Empty state handling
-7. Storage limit behavior
+2. Search and filter functionality
+3. Favorite toggle persistence
+4. Delete confirmation flow
+5. Empty state handling
+6. Import from HDC file
+7. Data persistence across app restart
 
 ---
 
@@ -559,20 +582,24 @@ try {
 
 ### 12.1 Planned Features (v1.1+)
 
-- [ ] QR code history/audit log
-- [ ] Batch import/export (JSON)
+- [ ] Real QR encoding (replace hash-based stub)
+- [ ] QR code scanning (ScanPage + BarcodeScanner)
+- [ ] More content types (Contact, Email, Phone, SMS)
+- [ ] Share/export functionality
 - [ ] Custom QR styling (colors, logo)
-- [ ] Barcode format expansion (Code 128, EAN-13)
+- [ ] Batch import/export (JSON)
 - [ ] Cloud sync (Huawei Cloud)
 - [ ] Complications/watch face integration
 
 ### 12.2 Technical Debt
 
 - [ ] Replace placeholder QR encoding with native library
-- [ ] Implement proper QR detection (ZXing or similar)
-- [ ] Migrate to SQLite for larger datasets
 - [ ] Add comprehensive unit tests
+- [ ] Replace `globalThis.abilityContext` with proper context passing
+- [ ] Replace hardcoded strings with `$r()` resource references
+- [ ] Add data corruption recovery
 - [ ] Implement accessibility features
+- [ ] Migrate to SQLite for larger datasets
 
 ---
 
@@ -582,18 +609,19 @@ try {
 
 | API | Module | Usage |
 |-----|--------|-------|
-| `@ohos.data.preferences` | Storage | Local data persistence |
-| `@ohos.multimedia.camera` | Camera | QR scanning |
-| `@kit.ArkUI` | UI | Declarative UI framework |
-| `@kit.AbilityKit` | Lifecycle | App lifecycle management |
-| `@kit.PerformanceAnalysisKit` | Logging | Debug logging |
+| `@ohos.file.fs` | File I/O | JSON file read/write |
+| `@ohos.router` | Navigation | Page routing |
+| `@ohos.hilog` | Logging | System logging |
+| `@ohos.window` | Window | Window management |
+| `@ohos.app.ability.UIAbility` | Lifecycle | App lifecycle |
+| `@ohos.base` | Types | BusinessError type |
 
-### 13.2 External Libraries
+### 13.2 Dev Dependencies
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `@ohos/hypium` | 1.0.18 | Unit testing |
-| `@ohos/lite-xlsx` | ^1.0.0 | Data export (optional) |
+| `@ohos/hypium` | 1.0.24 | Unit testing |
+| `@ohos/hamock` | 1.0.0 | Mocking |
 
 ---
 
@@ -601,12 +629,12 @@ try {
 
 | Term | Definition |
 |------|------------|
-| ArkTS | TypeScript superset for HarmonyOS |
+| Lite ArkTS | Restricted ArkTS subset for wearable devices |
 | ArkUI | Declarative UI framework |
 | Ability | App component (similar to Activity) |
-| Preferences | Key-value storage API |
 | HDC | HarmonyOS Device Connector (CLI tool) |
 | HAP | HarmonyOS Ability Package (installable) |
+| Canvas | 2D drawing API for QR rendering |
 
 ---
 
@@ -615,11 +643,15 @@ try {
 | Date | File | Change |
 |------|------|--------|
 | 2026-01-06 | All | Initial project creation |
-| 2026-01-06 | QRCodePreview.ts | Added live preview component |
-| 2026-01-06 | SETUP.md | Added setup guide |
-| 2026-01-06 | ARCHITECTURE.md | This document |
+| 2026-06-02 | All | Lite ArkTS migration: API 21, @ohos.* imports, Canvas QR, file storage |
+| 2026-06-02 | Components | Renamed props to avoid CustomComponent collision |
+| 2026-06-02 | DatabaseService | Migrated from @ohos.data.storage to @ohos.file.fs |
+| 2026-06-03 | Components | Removed dead props (onButtonClick, onCancel, isFocused) |
+| 2026-06-03 | QRCodeGenerator | Removed unused methods, Logger import |
+| 2026-06-03 | EntryBackupAbility | Replaced @kit.* with @ohos.* imports |
+| 2026-06-03 | ARCHITECTURE.md | Full rewrite to match v1 scope |
 
 ---
 
-*Document Version: 1.0.0*  
-*Last Updated: 2026-01-06*
+*Document Version: 1.1.0*  
+*Last Updated: 2026-06-03*
